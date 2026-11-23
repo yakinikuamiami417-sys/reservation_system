@@ -96,18 +96,26 @@
       font-size:.78rem; overflow:hidden; z-index:5;
       -webkit-print-color-adjust:exact; print-color-adjust:exact;
     }
-    .tt-blk.r1 { background:#3a52d4; color:#fff; border-left:3px solid #1f35a8; }
-    .tt-blk.r2 { background:#18a89c; color:#fff; border-left:3px solid #0e7a72; }
-    .tt-blk.r3 { background:#d42838; color:#fff; border-left:3px solid #a01020; }
+    /* 印刷後に鉛筆で書き込めるよう、塗りは薄い色・文字は黒・回転の色は枠と左の太線で見分ける */
+    .tt-blk.r1 { background:#eef1fd; color:#111; border:1.5px solid #3a52d4; border-left:6px solid #3a52d4; }
+    .tt-blk.r2 { background:#e9f7f5; color:#111; border:1.5px solid #18a89c; border-left:6px solid #18a89c; }
+    .tt-blk.r3 { background:#fdecee; color:#111; border:1.5px solid #d42838; border-left:6px solid #d42838; }
     .blk-name  { font-size:.82rem; font-weight:800; line-height:1.25;
                  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-                 text-shadow:0 0 4px rgba(0,0,0,.25); }
+                 }
     .blk-info  { font-size:.72rem; font-weight:700; line-height:1.25; opacity:.97;
                  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-                 text-shadow:0 0 3px rgba(0,0,0,.2); }
+                 }
+    /* 退席予定：帯の下端に置き、帯の終わり＝退席の時刻と分かるように */
+    .blk-end   { position:absolute; left:5px; right:3px; bottom:2px;
+                 font-size:.74rem; font-weight:800; line-height:1.2; white-space:nowrap;
+                 border-top:1px solid currentColor; padding-top:1px; }
+    .tt-blk.r1 .blk-end { color:#1f35a8; }
+    .tt-blk.r2 .blk-end { color:#0e7a72; }
+    .tt-blk.r3 .blk-end { color:#a01020; }
     .blk-note  { font-size:.64rem; opacity:.9; line-height:1.2;
                  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-                 border-top:1px solid rgba(255,255,255,.3); margin-top:2px; padding-top:1px; }
+                 border-top:1px dashed #999; margin-top:2px; padding-top:1px; }
 
     /* ══════════════════════════
        回転サマリー
@@ -219,13 +227,14 @@ function setPrintPart(part) {
       <div class="tt-blk r{{ res.rotation_num }}"
            style="left:{{ cl + 2 }}px; top:{{ res.top_px }}px; height:{{ res.height_px }}px; width:{{ col_w - 5 }}px">
         <div class="blk-name">{{ '⭐' if res.is_regular_effective }}{{ res.name }}</div>
-        <div class="blk-info">{{ res.total_people }}名　{{ res.time_slot }}〜{{ res.end_time }}</div>
+        <div class="blk-info">{{ res.total_people }}名　{{ res.time_slot }}〜</div>
         {% if res.children_info and res.height_px >= 42 %}
         <div class="blk-info">子{{ res.children_info|length }}（{% for c in res.children_info %}{{ c.age }}{% if not loop.last %},{% endif %}{% endfor %}歳）</div>
         {% endif %}
         {% if res.notes and res.height_px >= 56 %}
         <div class="blk-note">📝 {{ res.notes[:18] }}</div>
         {% endif %}
+        {% if res.end_time %}<div class="blk-end">退席 {{ res.end_time }}</div>{% endif %}
       </div>
       {% endfor %}
       {% endfor %}

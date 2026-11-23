@@ -378,6 +378,12 @@
       .print-header { display: block; text-align: center; margin-bottom: 12px; }
       .tt-outer { border: 1px solid #999; }
       .tt-res-block { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      /* 印刷した紙に鉛筆で書き込めるよう、帯は薄い色・黒文字（画面の見た目は変えない） */
+      .tt-res-block.r1 { background: #eef1fd !important; border: 1.5px solid #3a52d4 !important; border-left: 6px solid #3a52d4 !important; }
+      .tt-res-block.r2 { background: #e9f7f5 !important; border: 1.5px solid #18a89c !important; border-left: 6px solid #18a89c !important; }
+      .tt-res-block.r3 { background: #fdecee !important; border: 1.5px solid #d42838 !important; border-left: 6px solid #d42838 !important; }
+      .tt-res-block, .tt-res-block * { color: #111 !important; text-shadow: none !important; }
+      .tt-res-block.third-warn { animation: none !important; }
       .tt-col-head  { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       .tt-cols-scroll { overflow: visible !important; }
       .tt-cols-inner  { min-width: 100% !important; }
