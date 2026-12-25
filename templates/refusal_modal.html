@@ -1,0 +1,108 @@
+<!-- ===== お断りの記録（全ページ共通。名前・電話番号は入れない） ===== -->
+<style>
+  .rf-row { display:flex; flex-wrap:wrap; gap:8px; }
+  .rf-row button { flex:1 0 auto; min-width:58px; min-height:52px; border:2px solid #bbb; border-radius:10px; background:#fff; color:#222; font-weight:800; font-size:1.1rem; }
+  .rf-row button.on { background:#8B1A1A; border-color:#8B1A1A; color:#fff; }
+  .rf-h { font-weight:800; margin:14px 0 6px; }
+</style>
+<div class="modal fade" id="refusalModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+  <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width:600px">
+    <div class="modal-content">
+      <div class="modal-header py-2" style="background:#8B1A1A; color:#fff">
+        <h5 class="modal-title mb-0">お断りの記録</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="閉じる"></button>
+      </div>
+      <div class="modal-body px-4 py-2" id="rf-form">
+        <div class="rf-h">① 何名様でしたか</div>
+        <div class="rf-row" data-key="people">
+          {% for n in range(1, 9) %}<button type="button" data-v="{{ n }}">{{ n }}名</button>{% endfor %}
+          <button type="button" data-v="more">9名以上</button>
+        </div>
+        <input type="number" id="rf-more" class="form-control form-control-lg mt-2 d-none" min="9" max="60" inputmode="numeric" placeholder="人数を入力">
+        <div class="rf-h">② ご希望の日と時刻</div>
+        <div class="rf-row" data-key="day">
+          <button type="button" data-v="0">今日</button><button type="button" data-v="1">明日</button><button type="button" data-v="other">別の日</button>
+        </div>
+        <input type="date" id="rf-date" class="form-control form-control-lg mt-2 d-none" aria-label="ご希望の日">
+        <div class="rf-row mt-2" data-key="time">
+          <button type="button" data-v="12:00">昼</button>
+          {% for t in ['17:00','17:30','18:00','18:30','19:00','19:30','20:00','20:30','21:00'] %}<button type="button" data-v="{{ t }}">{{ t }}</button>{% endfor %}
+        </div>
+        <div class="rf-h">③ 理由</div>
+        <div class="rf-row" data-key="reason">
+          <button type="button" data-v="full">満席</button><button type="button" data-v="table">合う卓なし</button><button type="button" data-v="parking">駐車場</button><button type="button" data-v="staff">人手</button><button type="button" data-v="other">その他</button>
+        </div>
+        <div class="rf-h">④ 別の日に予約されましたか</div>
+        <div class="rf-row" data-key="rebooked">
+          <button type="button" data-v="yes">された</button><button type="button" data-v="no">されなかった</button><button type="button" data-v="unknown">分からない</button>
+        </div>
+        <div id="rf-error" class="alert alert-danger fw-bold mt-3 mb-1 d-none" role="alert"></div>
+      </div>
+      <div class="modal-body text-center py-4 d-none" id="rf-done">
+        <div class="fs-3 fw-bold text-success">記録しました</div>
+        <div class="fs-5 my-2" id="rf-done-text"></div>
+        <button type="button" class="btn btn-outline-danger btn-lg mt-2" id="rf-undo">取り消す</button>
+      </div>
+      <div class="modal-footer py-2">
+        <button type="button" class="btn btn-outline-secondary btn-lg" data-bs-dismiss="modal">閉じる</button>
+        <button type="button" class="btn btn-danger btn-lg fw-bold px-5" id="rf-save">記録する</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function () {
+  const $ = id => document.getElementById(id), el = $('refusalModal');
+  let v = {}, token = '', savedId = null, changed = false;
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const show = (id, on) => $(id).classList.toggle('d-none', !on);
+  function error(m) { $('rf-error').textContent = m || ''; show('rf-error', !!m); }
+  function paint() {
+    el.querySelectorAll('.rf-row').forEach(r => r.querySelectorAll('button').forEach(b => {
+      const on = v[r.dataset.key] === b.dataset.v;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+    }));
+    show('rf-more', v.people === 'more'); show('rf-date', v.day === 'other');
+  }
+  window.openRefusalModal = function () {
+    v = { day: '0', reason: 'full', rebooked: 'unknown' };
+    token = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+    savedId = null; $('rf-more').value = ''; $('rf-date').value = '';
+    error(''); show('rf-form', true); show('rf-done', false); show('rf-save', true); $('rf-save').disabled = false;
+    paint(); bootstrap.Modal.getOrCreateInstance(el).show();
+  };
+  el.querySelectorAll('.rf-row button').forEach(b => b.addEventListener('click', () => {
+    v[b.parentElement.dataset.key] = b.dataset.v; error(''); paint();
+    if (b.dataset.v === 'more') $('rf-more').focus();
+  }));
+  async function post(url, body) {
+    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    if (r.redirected) throw new Error('ログインが切れています。画面を開き直してください');
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '保存できませんでした');
+    return d;
+  }
+  const why = e => e instanceof TypeError || e instanceof SyntaxError ? '通信できませんでした。もう一度押してください' : e.message;
+  $('rf-save').addEventListener('click', async () => {
+    const people = v.people === 'more' ? parseInt($('rf-more').value, 10) : parseInt(v.people, 10);
+    if (!people) return error('① 人数を選んでください');
+    const d = new Date(); if (v.day === '1') d.setDate(d.getDate() + 1);
+    const day = v.day === 'other' ? $('rf-date').value : iso(d);
+    if (!day) return error('② 日付を選んでください');
+    if (!v.time) return error('② 時刻を選んでください');
+    $('rf-save').disabled = true; error('');
+    try {
+      savedId = (await post('/refusals/add', { token, date: day, time: v.time, people, reason: v.reason, rebooked: v.rebooked })).id;
+      changed = true;
+      $('rf-done-text').textContent = `${+day.slice(5, 7)}月${+day.slice(8)}日 ${v.time === '12:00' ? '昼' : v.time}・${people}名様`;
+      show('rf-form', false); show('rf-done', true); show('rf-save', false); show('rf-undo', true); $('rf-undo').disabled = false;
+    } catch (e) { error('記録できていません。' + why(e)); $('rf-save').disabled = false; }
+  });
+  $('rf-undo').addEventListener('click', async () => {
+    $('rf-undo').disabled = true;
+    try { await post(`/refusals/${savedId}/delete`); $('rf-done-text').textContent = '取り消しました'; show('rf-undo', false); }
+    catch (e) { $('rf-done-text').textContent = '取り消せていません。' + why(e); $('rf-undo').disabled = false; }
+  });
+  el.addEventListener('hidden.bs.modal', () => { if (changed && (location.pathname === '/' || location.pathname.startsWith('/refusals'))) location.reload(); });
+})();
+</script>

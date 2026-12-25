@@ -89,6 +89,15 @@
 </style>
 {% endif %}
 
+{% if refusal_today and target_date == today %}
+<div class="d-flex flex-wrap align-items-center gap-2 mb-3 no-print bg-white border rounded-3 px-3 py-2">
+  <a href="/refusals/" class="fw-bold text-dark">今日のお断り {{ refusal_today.groups }}組・{{ refusal_today.people }}名</a>
+  {% if refusal_today.confirmed %}<span class="badge bg-success">閉店前の確認 済み</span>
+  {% else %}<form method="post" action="/refusals/confirm" class="ms-auto"><input type="hidden" name="back" value="home">
+    <button class="btn btn-outline-success fw-bold">{{ refusal_today.groups }}組で間違いなし（閉店前に押す）</button></form>{% endif %}
+</div>
+{% endif %}
+
 {% if closure %}
 <div class="closure-banner d-flex flex-wrap align-items-center gap-2 mb-3">
   <i class="bi bi-calendar-x fs-5"></i>

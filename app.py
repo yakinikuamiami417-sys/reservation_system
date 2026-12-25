@@ -84,6 +84,25 @@ except Exception as e:
     print(f"[WARN] 売上目標のDB初期化に失敗しました: {e}")
 
 
+# お断りの記録（/refusals）。予約の表には触らない
+import refusals
+import refusal_db
+app.register_blueprint(refusals.bp)
+try:
+    refusal_db.init_refusal_db()
+except Exception as e:
+    print(f"[WARN] お断りの記録のDB初期化に失敗しました: {e}")
+
+
+def _refusal_summary():
+    """今日のお断りの件数。失敗しても予約の画面は必ず出す"""
+    try:
+        return refusal_db.day_summary(duty_db.work_date())
+    except Exception as e:
+        print(f"[WARN] お断りの件数を出せませんでした: {e}")
+        return None
+
+
 def _sales_goal(target_date, reservations, now=None):
     """その日の目標客数と不足人数。来店見込み＝キャンセルを除く総人数（来店済み＋これから。重ねて足さない）。
     now を渡した時（当日）だけ、予定時刻を過ぎて未受付の人数も数える。
@@ -347,6 +366,7 @@ def index():
     return render_template(
         'index.html',
         duty_summary = _duty_summary(),
+        refusal_today = _refusal_summary(),
         sales_goal   = _sales_goal(target_date, reservations,
                                    now_jst() if target_date == today_jst().isoformat() else None),
         reservations = reservations,

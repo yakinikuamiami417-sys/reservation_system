@@ -457,6 +457,9 @@
       <button type="button" class="btn btn-sm btn-danger fw-bold" onclick="openWalkinModal()">
         <i class="bi bi-person-walking"></i> ウォークイン登録
       </button>
+      <button type="button" class="btn btn-sm btn-light fw-bold" onclick="openRefusalModal()">
+        <i class="bi bi-telephone-x"></i> お断り
+      </button>
       <a href="/reservation/new" class="btn btn-sm btn-warning fw-bold">
         <i class="bi bi-plus-lg"></i> 新規予約
       </a>
@@ -552,6 +555,7 @@
 </div>
 
 <script src="{{ url_for('static', filename='vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+{% include 'refusal_modal.html' %}
 {% block scripts %}{% endblock %}
 
 <script>
@@ -846,7 +850,9 @@ async function wiSave() {
     if (titleEl) titleEl.textContent = isAlert ? 'キャンセル発生' : 'リアルタイム同期';
     const t = _getToast(isAlert);
     if (t) t.show();
-    if (autoReload) setTimeout(() => location.reload(), isAlert ? 4000 : 2200);
+    // お断りの記録を入力している間は読み込み直さない（入力が消えるため）
+    const reload = () => document.querySelector('#refusalModal.show') ? setTimeout(reload, 1000) : location.reload();
+    if (autoReload) setTimeout(reload, isAlert ? 4000 : 2200);
   }
 
   async function _poll() {
