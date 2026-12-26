@@ -31,7 +31,7 @@
         </div>
         <div class="rf-h">③ 理由</div>
         <div class="rf-row" data-key="reason">
-          <button type="button" data-v="full">満席</button><button type="button" data-v="table">合う卓なし</button><button type="button" data-v="parking">駐車場</button><button type="button" data-v="staff">人手</button><button type="button" data-v="other">その他</button>
+          <button type="button" data-v="full">満席</button><button type="button" data-v="table">合う卓なし</button><button type="button" data-v="parking">駐車場</button><button type="button" data-v="staff">人手</button><button type="button" data-v="lunch">平日ランチ</button><button type="button" data-v="closed">定休日</button><button type="button" data-v="other">その他</button>
         </div>
         <div class="rf-h">④ 別の日に予約されましたか</div>
         <div class="rf-row" data-key="rebooked">
@@ -54,7 +54,7 @@
 <script>
 (function () {
   const $ = id => document.getElementById(id), el = $('refusalModal');
-  let v = {}, token = '', savedId = null, changed = false;
+  let v = {}, token = '', savedId = null, changed = false, picked = false, checking = null;
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const show = (id, on) => $(id).classList.toggle('d-none', !on);
   function error(m) { $('rf-error').textContent = m || ''; show('rf-error', !!m); }
@@ -71,21 +71,36 @@
     const d = parse($('rf-date').value);
     $('rf-day-label').textContent = d ? `${d.getMonth() + 1}月${d.getDate()}日（${'日月火水木金土'[d.getDay()]}）${iso(d) === today() ? ' 今日' : ''}` : '日付を選んでください';
   }
+  // 理由の自動選択：休みの日は「定休日」、月〜金の昼は「平日ランチ」、ほかは「満席」。理由を自分で押した後は変えない
+  function autoReason() {
+    if (picked) return;
+    const day = $('rf-date').value, d = parse(day);
+    if (!d) return;
+    const set = closed => {
+      if (picked || $('rf-date').value !== day) return;
+      v.reason = closed ? 'closed' : v.time === '12:00' && d.getDay() >= 1 && d.getDay() <= 5 ? 'lunch' : 'full'; paint();
+    };
+    const wait = new Promise(done => setTimeout(done, 3000));
+    checking = Promise.race([wait, fetch('/api/closure-status?date=' + day).then(r => r.json()).then(s => set(!!s.closed)).catch(() => set(d.getDay() === 2))]);
+  }
   window.openRefusalModal = function () {
+    picked = false;
     v = { reason: 'full', rebooked: 'unknown' };
     token = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
     savedId = null; $('rf-more').value = ''; // 開いている予約画面の日付を使う（日付の無い画面では今日）
     const q = new URLSearchParams(location.search).get('date') || '';
     $('rf-date').value = parse(q) ? q : today(); show('rf-date', false); show('rf-day-change', true); paintDay();
     error(''); show('rf-form', true); show('rf-done', false); show('rf-save', true); $('rf-save').disabled = false;
-    paint(); bootstrap.Modal.getOrCreateInstance(el).show();
+    paint(); autoReason(); bootstrap.Modal.getOrCreateInstance(el).show();
   };
   el.querySelectorAll('.rf-row button').forEach(b => b.addEventListener('click', () => {
-    v[b.parentElement.dataset.key] = b.dataset.v; error(''); paint();
+    const key = b.parentElement.dataset.key;
+    v[key] = b.dataset.v; error(''); if (key === 'reason') picked = true; paint();
+    if (key === 'time') autoReason();
     if (b.dataset.v === 'more') $('rf-more').focus();
   }));
   $('rf-day-change').addEventListener('click', () => { show('rf-date', true); show('rf-day-change', false); $('rf-date').focus(); });
-  $('rf-date').addEventListener('change', () => { error(''); paintDay(); });
+  $('rf-date').addEventListener('change', () => { error(''); paintDay(); autoReason(); });
   async function post(url, body) {
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
     if (r.redirected) throw new Error('ログインが切れています。画面を開き直してください');
@@ -102,9 +117,10 @@
     if (!v.time) return error('② 時刻を選んでください');
     $('rf-save').disabled = true; error('');
     try {
+      await checking;
       savedId = (await post('/refusals/add', { token, date: day, time: v.time, people, reason: v.reason, rebooked: v.rebooked })).id;
       changed = true;
-      $('rf-done-text').textContent = `${+day.slice(5, 7)}月${+day.slice(8)}日 ${v.time === '12:00' ? '昼' : v.time}・${people}名様`;
+      $('rf-done-text').textContent = `${+day.slice(5, 7)}月${+day.slice(8)}日 ${v.time === '12:00' ? '昼' : v.time}・${people}名様（${el.querySelector(`[data-key=reason] [data-v=${v.reason}]`).textContent}）`;
       show('rf-form', false); show('rf-done', true); show('rf-save', false); show('rf-undo', true); $('rf-undo').disabled = false;
     } catch (e) { error('記録できていません。' + why(e)); $('rf-save').disabled = false; }
   });

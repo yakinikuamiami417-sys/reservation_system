@@ -6,7 +6,9 @@ from sqlalchemy import text
 
 from database import engine, _IS_PG, _now
 
-REASONS = {'full': '満席', 'table': '合う卓なし', 'parking': '駐車場', 'staff': '人手', 'other': 'その他'}
+# lunch・closed は「営業していないため」。席の不足ではないので、週末の夜の集計には入れない
+REASONS = {'full': '満席', 'table': '合う卓なし', 'parking': '駐車場', 'staff': '人手',
+           'lunch': '平日ランチ', 'closed': '定休日', 'other': 'その他'}
 REBOOKED = {'unknown': '分からない', 'yes': '別の日に予約', 'no': '予約なし'}
 SEAT_REASONS = ('full', 'table')      # 増席で受けられる可能性がある理由
 MAX_PEOPLE = 60
