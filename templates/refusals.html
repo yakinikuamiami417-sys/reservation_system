@@ -10,21 +10,19 @@
 
 <div class="card mb-3"><div class="card-body d-flex flex-wrap align-items-center gap-3">
   <div class="fs-5 fw-bold">今日のお断り　{{ today_sum.groups }}組・{{ today_sum.people }}名</div>
-  {% if today_sum.confirmed %}<span class="badge bg-success fs-6">閉店前の確認 済み</span>
+  {% if today_sum.confirmed %}<span class="badge bg-success fs-6">確定済み</span>
   {% else %}<form method="post" action="{{ url_for('refusals.confirm') }}" class="ms-auto">
-    <button class="btn btn-success btn-lg fw-bold">{{ today_sum.groups }}組で間違いなし（閉店前に押す）</button></form>{% endif %}
+    <button class="btn btn-success btn-lg fw-bold">今日のお断りを確定する（{{ today_sum.groups }}組）</button></form>{% endif %}
 </div></div>
 
-{% if summary %}
-<div class="card mb-3"><div class="card-header fw-bold">集計（管理者だけに表示）</div><div class="card-body">
+<div class="card mb-3"><div class="card-header fw-bold">集計（記録を始めてから今日まで）</div><div class="card-body">
   {% if summary.nights %}
   <div class="fs-5">週末の夜1日あたり　<b>{{ '%.1f'|format(summary.low_avg) }}〜{{ '%.1f'|format(summary.high_avg) }}名</b></div>
   {% else %}<div class="fs-5">週末の夜の記録を待っています</div>{% endif %}
   <div class="mb-2">記録した週末の夜 {{ summary.nights }}日／{{ summary.need_nights }}日{% if summary.nights < summary.need_nights %}（{{ summary.need_nights }}日たまるまでは参考の数字です）{% endif %}</div>
-  <div class="text-muted small mb-2">金・土・日の17時以降に「満席」「合う卓なし」でお断りした人数。別の日に予約された方は除きます。左は「予約なし」だけ、右は「分からない」も含みます。閉店前の確認を押した日だけを数えます。</div>
+  <div class="text-muted small mb-2">金・土・日の17時以降に「満席」「合う卓なし」でお断りした人数。別の日に予約された方は除きます。左は「予約なし」だけ、右は「分からない」も含みます。閉店前に「確定する」を押した日だけを数えます。</div>
   <div class="d-flex flex-wrap gap-3">{% for r in summary.reasons %}<span>{{ r.label }} <b>{{ r.groups }}組・{{ r.people }}名</b></span>{% endfor %}</div>
 </div></div>
-{% endif %}
 
 <div class="card"><div class="table-responsive"><table class="table align-middle text-nowrap mb-0">
   <thead><tr><th>ご希望の日時</th><th>人数</th><th>理由</th><th>別の日の予約</th><th></th></tr></thead><tbody>

@@ -35,7 +35,7 @@ for bad in ({'people': 0}, {'people': 61}, {'people': None}, {'day': 'x'}, {'tim
 c.post(f'/refusals/{a}/delete'); check(rdb.day_summary(DAY)['groups'] == 1, '取り消せる')
 c.post(f'/refusals/{a}/restore'); check(rdb.day_summary(DAY)['groups'] == 2, '元に戻せる')
 check(rdb.summary()['nights'] == 0, '閉店前の確認を押すまで集計に入らない')
-check('2組で間違いなし' in c.get('/').get_data(as_text=True), '予約台帳に今日の組数と確認ボタンが出る')
+check('今日のお断りを確定する（2組）' in c.get('/').get_data(as_text=True), '予約台帳に今日の組数と確認ボタンが出る')
 c.post('/refusals/confirm', data={'back': 'home'}); c.post('/refusals/confirm')
 s = rdb.summary(); check((s['nights'], s['low'], s['high']) == (1, 8, 8), '確認した日を1日と数える')
 add(people=3, rebooked='unknown'); add(people=5, rebooked='yes'); add(people=6, time='12:00'); add(people=7, reason='parking'); add(day='2027-01-09', people=9)
@@ -46,7 +46,10 @@ c.post(f'/refusals/{a}/rebooked', json={'value': 'yes'}); check(rdb.summary()['l
 h = c.get('/refusals/?month=2027-01').get_data(as_text=True); check('週末の夜1日あたり' in h and '合う卓なし' in h, '一覧と集計が出る')
 meat.MEAT_ADMIN_PASSWORD = 'pw'
 g = appmod.app.test_client(); h = g.get('/refusals/?month=2027-01').get_data(as_text=True)
-check('週末の夜1日あたり' not in h and '今日のお断り' in h, 'アルバイトには集計を出さず、記録はできる')
+check('週末の夜1日あたり' in h and '今日のお断り' in h, '管理者パスワードがなくても一覧と集計が見える')
+h = g.get('/?date=2027-01-09').get_data(as_text=True)
+check('1月9日のお断り 1組・9名' in h and '確定する' not in h, '別の日の予約画面にはその日の件数を出し、確定ボタンは出さない')
+check('確定済み' in g.get('/').get_data(as_text=True), '確定した日は「確定済み」と出る')
 meat.MEAT_ADMIN_PASSWORD = ''
 check(c.get('/refusals/?month=zzz').status_code == 200, 'おかしな月でも画面は出る')
 wb = load_workbook(io.BytesIO(c.get('/backup/xlsx').data)); check('お断り_記録' in wb.sheetnames and 'お断り_確認した日' in wb.sheetnames, 'バックアップに入る')

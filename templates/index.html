@@ -89,12 +89,14 @@
 </style>
 {% endif %}
 
-{% if refusal_today and target_date == today %}
+{% if refusal_day %}
+{% set day_word = '今日' if target_date == today else target_dt.month ~ '月' ~ target_dt.day ~ '日' %}
 <div class="d-flex flex-wrap align-items-center gap-2 mb-3 no-print bg-white border rounded-3 px-3 py-2">
-  <a href="/refusals/" class="fw-bold text-dark">今日のお断り {{ refusal_today.groups }}組・{{ refusal_today.people }}名</a>
-  {% if refusal_today.confirmed %}<span class="badge bg-success">閉店前の確認 済み</span>
-  {% else %}<form method="post" action="/refusals/confirm" class="ms-auto"><input type="hidden" name="back" value="home">
-    <button class="btn btn-outline-success fw-bold">{{ refusal_today.groups }}組で間違いなし（閉店前に押す）</button></form>{% endif %}
+  <span class="fw-bold fs-5">{{ day_word }}のお断り {{ refusal_day.groups }}組・{{ refusal_day.people }}名</span>
+  <a href="/refusals/?month={{ target_date[:7] }}" class="btn btn-outline-dark fw-bold">一覧と集計を見る</a>
+  {% if refusal_day.confirmed %}<span class="badge bg-success fs-6 ms-auto">確定済み</span>
+  {% elif target_date == today %}<form method="post" action="/refusals/confirm" class="ms-auto"><input type="hidden" name="back" value="home">
+    <button class="btn btn-success fw-bold">今日のお断りを確定する（{{ refusal_day.groups }}組）</button></form>{% endif %}
 </div>
 {% endif %}
 

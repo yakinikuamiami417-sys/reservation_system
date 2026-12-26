@@ -1,11 +1,10 @@
-# refusals.py — お断りの記録（/refusals）。入力は誰でも、集計を見るのは管理者だけ
+# refusals.py — お断りの記録（/refusals）。入力も集計も、台帳を使う人は誰でも見られる
 from datetime import date, timedelta
 
 from flask import Blueprint, jsonify, redirect, render_template, request, url_for
 
 import refusal_db as rdb
 from duty_db import work_date
-from meat import is_admin
 
 bp = Blueprint('refusals', __name__, url_prefix='/refusals')
 
@@ -23,7 +22,7 @@ def index():
                            next=nxt.strftime('%Y-%m'), rows=rdb.rows_between(first.isoformat(), nxt.isoformat()),
                            reasons=rdb.REASONS, rebooked=rdb.REBOOKED, today=today.isoformat(),
                            today_sum=rdb.day_summary(today.isoformat()),
-                           summary=rdb.summary() if is_admin() else None)
+                           summary=rdb.summary())
 
 
 @bp.route('/add', methods=['POST'])
