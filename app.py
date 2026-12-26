@@ -1576,6 +1576,9 @@ def api_last_change():
             )).mappings().first()
         if not row:
             return jsonify({'ts': ''})
+        # ログインしていない相手には更新時刻だけを返す（お客様の氏名・日時は出さない）
+        if APP_PASSWORD and not session.get('ok'):
+            return jsonify({'ts': row['updated_at'] or ''})
         return jsonify({
             'ts':             row['updated_at'] or '',
             'last_status':    row['status'],

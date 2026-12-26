@@ -52,6 +52,15 @@ check(c.get('/refusals/?month=zzz').status_code == 200, 'おかしな月でも�
 wb = load_workbook(io.BytesIO(c.get('/backup/xlsx').data)); check('お断り_記録' in wb.sheetnames and 'お断り_確認した日' in wb.sheetnames, 'バックアップに入る')
 real = rdb.day_summary; rdb.day_summary = lambda d: 1 / 0
 check(c.get('/').status_code == 200, '読み込みに失敗しても予約台帳は出る'); rdb.day_summary = real
+from database import save_reservation
+save_reservation({'date': DAY, 'time_slot': '19:00', 'name': '確認用', 'phone': '090', 'adults': 2, 'children_info': '[]', 'total_people': 2,
+                  'duration_minutes': 120, 'private_room': 0, 'is_vip': 0, 'is_group': 0, 'assigned_tables': '[]'})
+appmod.APP_PASSWORD = 'pw'
+g = appmod.app.test_client()
+check(set(g.get('/api/last-change').get_json()) == {'ts'}, 'ログインしていない相手には氏名・日時を返さない')
+g.post('/login', data={'pw': 'pw'})
+check(g.get('/api/last-change').get_json().get('last_name') == '確認用', 'ログイン中のタブレットには今までどおり返す')
+appmod.APP_PASSWORD = ''
 from database import engine
 engine.dispose()
 try: os.unlink(_tmp.name)

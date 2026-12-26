@@ -19,11 +19,12 @@
           <button type="button" data-v="more">9名以上</button>
         </div>
         <input type="number" id="rf-more" class="form-control form-control-lg mt-2 d-none" min="9" max="60" inputmode="numeric" placeholder="人数を入力">
-        <div class="rf-h">② ご希望の日と時刻</div>
-        <div class="rf-row" data-key="day">
-          <button type="button" data-v="0">今日</button><button type="button" data-v="1">明日</button><button type="button" data-v="other">別の日</button>
+        <div class="rf-h">② ご希望の日と時刻（この日付で記録します）</div>
+        <div class="d-flex align-items-center gap-3 border rounded-3 px-3 py-2 mb-2" style="background:#fff8e1">
+          <span class="fs-3 fw-bold" id="rf-day-label"></span>
+          <button type="button" class="btn btn-outline-secondary ms-auto" id="rf-day-change">日付を変える</button>
         </div>
-        <input type="date" id="rf-date" class="form-control form-control-lg mt-2 d-none" aria-label="ご希望の日">
+        <input type="date" id="rf-date" class="form-control form-control-lg mb-2 d-none" aria-label="ご希望の日">
         <div class="rf-row mt-2" data-key="time">
           <button type="button" data-v="12:00">昼</button>
           {% for t in ['17:00','17:30','18:00','18:30','19:00','19:30','20:00','20:30','21:00'] %}<button type="button" data-v="{{ t }}">{{ t }}</button>{% endfor %}
@@ -62,12 +63,20 @@
       const on = v[r.dataset.key] === b.dataset.v;
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
     }));
-    show('rf-more', v.people === 'more'); show('rf-date', v.day === 'other');
+    show('rf-more', v.people === 'more');
+  }
+  const today = () => iso(new Date());
+  const parse = s => { const d = /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(s + 'T00:00:00') : null; return d && !isNaN(d) && iso(d) === s ? d : null; };
+  function paintDay() {
+    const d = parse($('rf-date').value);
+    $('rf-day-label').textContent = d ? `${d.getMonth() + 1}月${d.getDate()}日（${'日月火水木金土'[d.getDay()]}）${iso(d) === today() ? ' 今日' : ''}` : '日付を選んでください';
   }
   window.openRefusalModal = function () {
-    v = { day: '0', reason: 'full', rebooked: 'unknown' };
+    v = { reason: 'full', rebooked: 'unknown' };
     token = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
-    savedId = null; $('rf-more').value = ''; $('rf-date').value = '';
+    savedId = null; $('rf-more').value = ''; // 開いている予約画面の日付を使う（日付の無い画面では今日）
+    const q = new URLSearchParams(location.search).get('date') || '';
+    $('rf-date').value = parse(q) ? q : today(); show('rf-date', false); show('rf-day-change', true); paintDay();
     error(''); show('rf-form', true); show('rf-done', false); show('rf-save', true); $('rf-save').disabled = false;
     paint(); bootstrap.Modal.getOrCreateInstance(el).show();
   };
@@ -75,6 +84,8 @@
     v[b.parentElement.dataset.key] = b.dataset.v; error(''); paint();
     if (b.dataset.v === 'more') $('rf-more').focus();
   }));
+  $('rf-day-change').addEventListener('click', () => { show('rf-date', true); show('rf-day-change', false); $('rf-date').focus(); });
+  $('rf-date').addEventListener('change', () => { error(''); paintDay(); });
   async function post(url, body) {
     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
     if (r.redirected) throw new Error('ログインが切れています。画面を開き直してください');
@@ -86,8 +97,7 @@
   $('rf-save').addEventListener('click', async () => {
     const people = v.people === 'more' ? parseInt($('rf-more').value, 10) : parseInt(v.people, 10);
     if (!people) return error('① 人数を選んでください');
-    const d = new Date(); if (v.day === '1') d.setDate(d.getDate() + 1);
-    const day = v.day === 'other' ? $('rf-date').value : iso(d);
+    const day = $('rf-date').value;
     if (!day) return error('② 日付を選んでください');
     if (!v.time) return error('② 時刻を選んでください');
     $('rf-save').disabled = true; error('');
